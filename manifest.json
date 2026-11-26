@@ -1,0 +1,9 @@
+{
+  "id": "relinkia",
+  "name": "Relinkia",
+  "version": "0.1.1",
+  "minAppVersion": "1.8.7",
+  "description": "Sync your notes with Relinkia to explore their connections, surface new ideas and chat with your knowledge base.",
+  "author": "Relinkia",
+  "isDesktopOnly": true
+}

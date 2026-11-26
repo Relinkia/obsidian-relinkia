@@ -1,0 +1,3382 @@
+/* styles.css — Relinkia AI Panel */
+
+/* =========================================================================
+ * === Socle — plugin variables (EPIC-OBS-006 TS-004) ===
+ * Every `--rlk-*` default is an Obsidian native variable: a theme or a CSS
+ * snippet overrides them on `body` (e.g. `body { --rlk-tension-color: … }`).
+ * This is the only rule outside the plugin's own classes: it declares
+ * namespaced custom properties only, never a core property.
+ * ========================================================================= */
+body {
+  --rlk-tension-color: var(--color-orange);
+  --rlk-tension-background: color-mix(in srgb, var(--color-orange) 10%, transparent);
+  --rlk-section-heading-color: var(--nav-heading-color);
+  --rlk-item-radius: var(--nav-item-radius);
+  --rlk-chip-background: var(--background-modifier-hover);
+  --rlk-chip-active-background: var(--interactive-accent);
+  --rlk-chip-active-color: var(--text-on-accent);
+  --rlk-popover-background: var(--background-primary);
+}
+
+/* Override Obsidian default view-content padding */
+.workspace-leaf-content[data-type='relinkia-panel'] .view-content {
+  padding: 0;
+  overflow: hidden;
+}
+
+/* Panel container */
+.relinkia-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* Header — tab bar (Obsidian-native nav style) */
+.relinkia-panel-header {
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.relinkia-tab-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--size-2-1) var(--size-4-2);
+  gap: var(--size-4-4);
+}
+
+.relinkia-tab-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--size-2-1) var(--size-2-3);
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--text-faint);
+  font-size: var(--font-ui-small);
+  font-weight: var(--font-medium);
+  cursor: pointer;
+  border-radius: 0;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.relinkia-tab-button:hover {
+  color: var(--text-normal);
+}
+
+.relinkia-tab-button.is-active {
+  color: var(--text-normal);
+  font-weight: var(--font-semibold);
+  border-bottom-color: var(--interactive-accent);
+}
+
+/* Tab content */
+/* 27px compensates for Obsidian's status bar overlaying the bottom */
+.relinkia-panel-content {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  container-type: inline-size;
+}
+
+.relinkia-tab-content:not(.is-active) {
+  display: none !important;
+}
+
+.relinkia-tab-content.is-active {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* BUG-787 — every tab except Conversation scrolls on its own, with inner padding.
+   Conversation keeps `overflow: hidden`: its messages list has its own scroll and
+   the input stays pinned at the bottom. (Replaces the dead rule keyed on the former
+   "suggestions" tab id: that tab was renamed `reseau` by EPIC-OBS-010.) */
+.relinkia-tab-content.is-active:not([data-tab='conversation']) {
+  display: block;
+  overflow-y: auto;
+  padding: var(--size-4-3);
+}
+
+/* Placeholder text */
+.relinkia-placeholder {
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  text-align: center;
+  padding: 24px 12px;
+}
+
+/* Footer — active note name */
+.relinkia-panel-footer {
+  flex-shrink: 0;
+  padding: 6px 12px 28px;
+  border-top: 1px solid var(--background-modifier-border);
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.relinkia-active-note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* === Concept list === */
+
+/* Concept card */
+.relinkia-concept-card {
+  position: relative;
+  padding: 10px 92px 10px 12px;
+  border-radius: var(--radius-s);
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease,
+    background 0.15s ease;
+}
+
+.relinkia-concept-card:hover {
+  background: var(--background-modifier-hover);
+}
+
+.relinkia-concept-card:focus-within {
+  box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
+}
+
+.relinkia-concept-card--removing {
+  opacity: 0;
+  transform: translateX(20px);
+  pointer-events: none;
+}
+
+/* === Suggestion validation states === */
+.relinkia-validation-message {
+  font-size: var(--font-ui-small);
+  font-weight: var(--font-semibold);
+  color: var(--color-green);
+}
+
+.relinkia-validation-message--duplicate {
+  color: var(--text-muted);
+}
+
+/* === Extraction banner === */
+.relinkia-extracting-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--background-modifier-border);
+  border-top-color: var(--interactive-accent);
+  border-radius: 50%;
+  animation: relinkia-spin 0.8s linear infinite;
+}
+
+@keyframes relinkia-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* === State messages === */
+.relinkia-state-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 32px 16px;
+  text-align: center;
+}
+
+.relinkia-state-text {
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  margin: 0;
+}
+
+.relinkia-state--warning .relinkia-state-text {
+  color: var(--color-yellow);
+}
+
+/* === Chat assistant === */
+.relinkia-chat-container {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  overflow: hidden;
+}
+
+.relinkia-chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+/* Chat placeholder — empty state */
+.relinkia-chat-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+  padding: var(--size-4-8) var(--size-4-4);
+  text-align: center;
+  gap: var(--size-4-2);
+  opacity: 0.85;
+}
+
+.relinkia-chat-placeholder-icon {
+  color: var(--text-muted);
+  margin-bottom: var(--size-4-2);
+}
+
+.relinkia-chat-placeholder-icon svg {
+  width: 40px;
+  height: 40px;
+}
+
+.relinkia-chat-placeholder-title {
+  font-size: var(--font-ui-medium);
+  font-weight: var(--font-semibold);
+  color: var(--text-normal);
+}
+
+.relinkia-chat-placeholder-subtitle {
+  font-size: var(--font-ui-small);
+  color: var(--text-muted);
+  margin-bottom: var(--size-4-3);
+}
+
+.relinkia-chat-placeholder-prompts {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--size-4-2);
+}
+
+.relinkia-chat-placeholder-prompt {
+  background: transparent !important;
+  border: 1px solid var(--background-modifier-border) !important;
+  border-radius: var(--radius-m) !important;
+  padding: var(--size-4-1) var(--size-4-4) !important;
+  font-size: var(--font-ui-small);
+  color: var(--text-muted);
+  cursor: pointer;
+  box-shadow: none !important;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.relinkia-chat-placeholder-prompt:hover {
+  border-color: var(--interactive-accent) !important;
+  color: var(--text-normal);
+}
+
+/* Messages — full-width, Claude-style */
+.relinkia-chat-bubble {
+  width: 100%;
+  padding: var(--size-4-2) var(--size-4-3);
+  font-size: var(--font-ui-small);
+  line-height: 1.6;
+}
+
+.relinkia-chat-bubble--user {
+  padding-top: var(--size-4-4);
+}
+
+.relinkia-chat-bubble--user .relinkia-chat-bubble-content {
+  white-space: pre-wrap;
+  background: var(--nav-item-background-active);
+  border-radius: var(--radius-m);
+  padding: var(--size-4-2) var(--size-4-3);
+  color: var(--text-normal);
+}
+
+.relinkia-chat-bubble--assistant {
+  padding-bottom: var(--size-4-4);
+}
+
+.relinkia-chat-bubble-label {
+  display: none;
+}
+
+.relinkia-chat-bubble-content {
+  color: var(--text-normal);
+  word-break: break-word;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* Input area */
+.relinkia-chat-input-area {
+  flex-shrink: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--size-4-1);
+  padding: var(--size-2-3) var(--size-4-2);
+  border-top: 1px solid var(--background-modifier-border);
+}
+
+.relinkia-chat-textarea {
+  flex: 1;
+  /* Auto-resize: height computed in JS, passed through a CSS variable (TS-001 EPIC-OBS-006, RM6) */
+  height: var(--rlk-chat-textarea-height, auto);
+  resize: none;
+  border: none;
+  border-radius: 0;
+  padding: var(--size-2-2) 0;
+  font-size: var(--font-ui-small);
+  font-family: inherit;
+  line-height: 1.4;
+  background: transparent;
+  color: var(--text-normal);
+  min-height: 28px;
+  max-height: 140px;
+  overflow-y: auto;
+}
+
+.relinkia-chat-textarea:hover,
+.relinkia-chat-textarea:focus {
+  outline: none;
+  box-shadow: none;
+  background: transparent;
+}
+
+.relinkia-chat-textarea:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.relinkia-chat-send-btn,
+.relinkia-chat-send-btn:hover,
+.relinkia-chat-send-btn:focus,
+.relinkia-chat-send-btn:active {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-s);
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    color 0.15s ease,
+    background 0.15s ease;
+}
+
+.relinkia-chat-send-btn:hover:not(:disabled) {
+  color: var(--text-normal);
+  background: transparent !important;
+}
+
+.relinkia-chat-send-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.relinkia-chat-send-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Stop button state (during streaming) */
+.relinkia-chat-send-btn.relinkia-chat-stop-btn {
+  opacity: 1;
+  cursor: pointer;
+  color: var(--color-red);
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.relinkia-chat-send-btn.relinkia-chat-stop-btn:hover {
+  color: var(--color-red);
+  background: color-mix(in srgb, var(--color-red) 10%, transparent);
+}
+
+/* Error message in chat */
+.relinkia-chat-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--size-4-1);
+  padding: var(--size-4-2) var(--size-4-3);
+  color: var(--color-red);
+  font-size: var(--font-ui-smaller);
+  text-align: center;
+}
+
+.relinkia-chat-retry-btn {
+  padding: 2px 10px;
+  border-radius: var(--radius-s);
+  border: 1px solid var(--color-red);
+  background: transparent;
+  color: var(--color-red);
+  font-size: var(--font-ui-smaller);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.relinkia-chat-retry-btn:hover {
+  background: color-mix(in srgb, var(--color-red) 15%, transparent);
+}
+
+/* === Chat streaming === */
+
+/* Indicateur "Reflexion en cours..." */
+.relinkia-chat-thinking {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+
+/* Rendu Markdown (streaming et final) */
+.relinkia-chat-streaming,
+.relinkia-chat-rendered {
+  font-size: var(--font-ui-small);
+  line-height: 1.5;
+  color: var(--text-normal);
+}
+
+.relinkia-chat-streaming p,
+.relinkia-chat-rendered p {
+  margin: 0.5em 0 !important;
+}
+
+.relinkia-chat-streaming p:first-child,
+.relinkia-chat-rendered p:first-child {
+  margin-top: 0 !important;
+}
+
+.relinkia-chat-streaming p:last-child,
+.relinkia-chat-rendered p:last-child {
+  margin-bottom: 0 !important;
+}
+
+.relinkia-chat-streaming ul,
+.relinkia-chat-streaming ol,
+.relinkia-chat-rendered ul,
+.relinkia-chat-rendered ol {
+  margin: 0.4em 0 !important;
+  padding-inline-start: 1.4em !important;
+}
+
+/* Curseur clignotant pendant le streaming */
+.relinkia-chat-streaming::after {
+  content: '\25AE';
+  animation: relinkia-blink 0.6s steps(2) infinite;
+  color: var(--text-muted);
+  margin-left: 1px;
+}
+
+@keyframes relinkia-blink {
+  0% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+.relinkia-chat-streaming li,
+.relinkia-chat-rendered li {
+  margin: 0.3em 0 !important;
+}
+
+.relinkia-chat-streaming h1,
+.relinkia-chat-streaming h2,
+.relinkia-chat-streaming h3,
+.relinkia-chat-streaming h4,
+.relinkia-chat-rendered h1,
+.relinkia-chat-rendered h2,
+.relinkia-chat-rendered h3,
+.relinkia-chat-rendered h4 {
+  margin: 0.7em 0 0.25em !important;
+}
+
+/* === Chat header (toolbar) === */
+.relinkia-chat-header {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--size-2-2);
+  padding: var(--size-2-3) var(--size-4-2);
+  border-bottom: 1px solid var(--background-modifier-border);
+  flex-shrink: 0;
+}
+
+.relinkia-chat-header .relinkia-chat-history-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--size-2-2);
+  margin-right: auto;
+  padding: var(--size-2-2) var(--size-4-2);
+  border-radius: var(--radius-s);
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    background 0.15s ease;
+}
+
+.relinkia-chat-header .relinkia-chat-history-btn:hover {
+  color: var(--text-normal);
+  background: var(--background-modifier-hover);
+}
+
+.relinkia-chat-header .relinkia-chat-history-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.relinkia-chat-header .relinkia-chat-new-conversation-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--size-2-2);
+  padding: var(--size-2-2) var(--size-4-2);
+  border-radius: var(--radius-s);
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    background 0.15s ease;
+}
+
+.relinkia-chat-header .relinkia-chat-new-conversation-btn:hover {
+  color: var(--text-normal);
+  background: var(--background-modifier-hover);
+}
+
+.relinkia-chat-header .relinkia-chat-new-conversation-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* === Chat sources === */
+.relinkia-chat-sources {
+  margin-top: var(--size-4-2);
+  padding-top: var(--size-4-2);
+  border-top: 1px solid var(--background-modifier-border);
+}
+
+.relinkia-chat-sources-label {
+  display: block;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.relinkia-chat-sources-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.relinkia-chat-source-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-s);
+  border: 1px solid var(--background-modifier-border);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.relinkia-chat-source-chip:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.relinkia-chat-source-chip svg {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+}
+
+/* Note externe (sans vaultPath) */
+.relinkia-chat-source-chip--external {
+  border-color: var(--color-blue);
+  color: var(--color-blue);
+}
+
+.relinkia-chat-source-chip--external:hover {
+  background: color-mix(in srgb, var(--color-blue) 15%, transparent);
+  color: var(--color-blue);
+}
+
+.relinkia-chat-sources-more {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-faint);
+}
+
+/* === Chat — réponse citée (US-001 EPIC-OBS-011) === */
+.relinkia-chat-cited-body {
+  line-height: var(--line-height-normal);
+}
+
+.relinkia-chat-cited-body > :first-child {
+  margin-top: 0;
+}
+
+.relinkia-chat-cited-body > :last-child {
+  margin-bottom: 0;
+}
+
+/* Groupe de badges d'un segment : reste collé au texte cité, jamais coupé. */
+.relinkia-chat-citation-group {
+  white-space: nowrap;
+  margin-left: 2px;
+}
+
+/* Unité insécable (US-001 D9) : dernier mot cité + groupe de badges + ponctuation qui
+   suit. Le badge est un <button>, élément en ligne atomique : le navigateur peut couper
+   la ligne juste avant ou juste après lui, même sans blanc. `nowrap` sur l'unité entière,
+   éléments embarqués compris (Chromium décide la coupure à la fin d'un élément en ligne
+   selon le white-space de CET élément), supprime ces coupures. Le span est posé par
+   cited-message-renderer.ts ; l'unité reste courte (dernier mot seulement). */
+.relinkia-chat-citation-anchor {
+  white-space: nowrap;
+}
+
+.relinkia-chat-citation-badge {
+  display: inline;
+  vertical-align: super;
+  margin: 0 1px;
+  padding: 0 3px;
+  height: auto;
+  border: none;
+  border-radius: var(--radius-s);
+  background: color-mix(in srgb, var(--interactive-accent) 12%, transparent);
+  color: var(--text-accent);
+  font-size: 0.7em;
+  font-weight: var(--font-medium);
+  line-height: 1.2;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.relinkia-chat-citation-badge:hover {
+  background: color-mix(in srgb, var(--interactive-accent) 25%, transparent);
+  color: var(--text-accent-hover);
+}
+
+.relinkia-chat-cited-sources {
+  margin-top: var(--size-4-2);
+  padding-top: var(--size-4-2);
+  border-top: 1px solid var(--background-modifier-border);
+}
+
+.relinkia-chat-cited-sources-toggle {
+  padding: 0;
+  height: auto;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  cursor: pointer;
+}
+
+.relinkia-chat-cited-sources-toggle:hover {
+  color: var(--text-normal);
+}
+
+.relinkia-chat-cited-sources-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 4px;
+}
+
+.relinkia-chat-cited-source-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: auto;
+  padding: 2px 6px;
+  border: none;
+  border-radius: var(--radius-s);
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  text-align: left;
+  cursor: pointer;
+}
+
+.relinkia-chat-cited-source-item:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.relinkia-chat-cited-source-num {
+  flex-shrink: 0;
+  color: var(--text-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.relinkia-chat-cited-source-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.relinkia-chat-cited-source-item svg {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+}
+
+.relinkia-chat-cited-source-title {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.relinkia-chat-cited-source-count {
+  flex-shrink: 0;
+  color: var(--text-faint);
+}
+
+/* === Conversation history list === */
+.relinkia-conv-list-header {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-2);
+  padding: var(--size-2-3) var(--size-4-2);
+  border-bottom: 1px solid var(--background-modifier-border);
+  flex-shrink: 0;
+}
+
+.relinkia-conv-list-header .relinkia-conv-list-back-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: var(--radius-s);
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    background 0.15s ease;
+}
+
+.relinkia-conv-list-header .relinkia-conv-list-back-btn:hover {
+  color: var(--text-normal);
+  background: var(--background-modifier-hover);
+}
+
+.relinkia-conv-list-header .relinkia-conv-list-back-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.relinkia-conv-list-title {
+  font-size: var(--font-ui-small);
+  font-weight: var(--font-semibold);
+  color: var(--text-normal);
+}
+
+.relinkia-conv-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--size-4-1) 0;
+}
+
+.relinkia-conv-list-empty {
+  padding: 32px 16px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}
+
+.relinkia-conv-list-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 32px 16px;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}
+
+.relinkia-conv-list-item {
+  display: flex;
+  align-items: center;
+  padding: var(--size-4-1) var(--size-4-2);
+  border-bottom: 1px solid var(--background-modifier-border);
+  transition: background 0.15s ease;
+}
+
+.relinkia-conv-list-item:hover {
+  background: var(--background-modifier-hover);
+}
+
+.relinkia-conv-list-item-content {
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+  padding: var(--size-2-1) 0;
+}
+
+.relinkia-conv-list-item-title {
+  display: block;
+  font-size: var(--font-ui-small);
+  color: var(--text-normal);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-bottom: 2px;
+}
+
+.relinkia-conv-list-item-meta {
+  display: flex;
+  gap: var(--size-4-2);
+  font-size: var(--font-ui-smaller);
+  color: var(--text-faint);
+}
+
+.relinkia-conv-list-item-delete {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-s);
+  border: none;
+  background: transparent;
+  color: var(--text-faint);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  visibility: hidden;
+  transition:
+    color 0.15s ease,
+    background 0.15s ease;
+}
+
+.relinkia-conv-list-item:hover .relinkia-conv-list-item-delete {
+  visibility: visible;
+}
+
+.relinkia-conv-list-item-delete:hover {
+  color: var(--color-red);
+  background: color-mix(in srgb, var(--color-red) 10%, transparent);
+}
+
+.relinkia-conv-list-item-delete svg {
+  width: 16px;
+  height: 16px;
+}
+
+.relinkia-conv-list-item--active {
+  background: var(--background-secondary);
+  border-left: 2px solid var(--interactive-accent);
+}
+
+.relinkia-conv-list-item--active .relinkia-conv-list-item-title {
+  color: var(--interactive-accent);
+  font-weight: var(--font-semibold);
+}
+
+/* === Graph view === */
+
+.relinkia-graph-view {
+  padding: 0;
+  overflow: hidden;
+}
+
+.relinkia-graph-container {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.relinkia-graph-container canvas {
+  flex: 1;
+  min-height: 0;
+}
+
+.relinkia-graph-message {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 24px;
+}
+
+.relinkia-graph-message p {
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  text-align: center;
+}
+
+/* Graph tooltip */
+.relinkia-graph-tooltip {
+  position: absolute;
+  left: var(--rlk-tooltip-left, 0);
+  top: var(--rlk-tooltip-top, 0);
+  z-index: 10;
+  pointer-events: none;
+  background: var(--background-secondary);
+  color: var(--text-normal);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 4px;
+  padding: 6px 10px;
+  font-size: 12px;
+  line-height: 1.4;
+  max-width: 260px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.relinkia-tooltip-title {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.relinkia-tooltip-info {
+  color: var(--text-muted);
+  font-size: 11px;
+  margin-top: 2px;
+  white-space: nowrap;
+}
+
+/* Concepts liés dans le tooltip d'une note (lentille Notes en M1) */
+.relinkia-tooltip-concepts-header {
+  color: var(--text-faint);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-top: 6px;
+  margin-bottom: 3px;
+}
+
+.relinkia-tooltip-concepts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.relinkia-tooltip-concept-chip {
+  display: inline-block;
+  padding: 1px 6px;
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+  border-radius: 3px;
+  font-size: 10px;
+  line-height: 1.4;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.relinkia-tooltip-concept-chip--overflow {
+  background: transparent;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+/* === Settings tab — Plan & Crédits (EPIC-OBS-008) === */
+.relinkia-credits-gauge {
+  padding: 12px 16px;
+  background: var(--background-secondary);
+  border-radius: var(--radius-s);
+  margin: 4px 0;
+}
+
+.relinkia-credits-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--font-ui-small);
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.relinkia-credits-bar {
+  height: 6px;
+  background: var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  overflow: hidden;
+}
+
+.relinkia-credits-fill {
+  height: 100%;
+  width: var(--rlk-credits-fill-width, 0%);
+  border-radius: var(--radius-s);
+  transition: width 0.3s ease;
+}
+
+.relinkia-credits-fill--high {
+  background: var(--color-green);
+}
+
+.relinkia-credits-fill--medium {
+  background: var(--color-orange);
+}
+
+.relinkia-credits-fill--low {
+  background: var(--color-red);
+}
+
+/* === Settings tab — BYOK (EPIC-OBS-008) === */
+.relinkia-byok-container {
+  padding: 12px 16px;
+  background: var(--background-secondary);
+  border-left: 2px solid var(--interactive-accent);
+  border-radius: 0 var(--radius-s) var(--radius-s) 0;
+  margin: 4px 0;
+}
+
+.relinkia-byok-notice {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  padding: 8px 10px;
+  background: var(--background-primary);
+  border-radius: var(--radius-s);
+  margin-top: 8px;
+  line-height: 1.4;
+}
+
+/* === Settings tab — Footer (EPIC-OBS-008) === */
+.relinkia-signup-link {
+  text-align: center;
+  padding: 8px 0;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+
+.relinkia-signup-link a {
+  color: var(--interactive-accent);
+}
+
+.relinkia-version {
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-faint);
+  padding: 4px 0 8px;
+}
+
+/* ── US-001 EPIC-OBS-009 — Panneau résumé clusters maturité ────────────── */
+
+.relinkia-cluster-summary {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  min-width: 160px;
+  z-index: 10;
+}
+
+.relinkia-cluster-summary-title {
+  font-size: var(--font-ui-smaller);
+  font-weight: 600;
+  color: var(--text-muted);
+  margin: 0 0 6px 0;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.relinkia-cluster-summary-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+}
+
+.relinkia-cluster-badge {
+  font-size: var(--font-ui-smaller);
+  padding: 1px 6px;
+  border-radius: 10px;
+  font-weight: 500;
+  color: white;
+}
+
+.relinkia-cluster-badge--mature {
+  background-color: #22c55e;
+}
+
+.relinkia-cluster-badge--in_progress {
+  background-color: #eab308;
+}
+
+.relinkia-cluster-badge--immature {
+  background-color: #ef4444;
+}
+
+.relinkia-cluster-summary-count {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+
+/* ── US-005 EPIC-OBS-009 — Bandeau temporaire réutilisable ─────────────── */
+
+.relinkia-temp-banner {
+  position: absolute;
+  top: 48px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 6px;
+  padding: 6px 14px;
+  font-size: var(--font-ui-small);
+  color: var(--text-normal);
+  z-index: 20;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* ── US-005 EPIC-OBS-009 — Bandeau message transition M2→M1 ────────────── */
+
+.relinkia-transition-message {
+  font-weight: 500;
+}
+
+/* ── US-006 EPIC-OBS-009 — Bandeau M3 actif persistant ─────────────────── */
+
+.relinkia-m3-banner {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--color-accent);
+  color: var(--text-on-accent);
+  border-radius: 6px;
+  padding: 4px 12px;
+  font-size: var(--font-ui-small);
+  font-weight: 500;
+  z-index: 15;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* ─── IMP-012 : Panneau de configuration flottant ────────────────────── */
+
+/* === Bandeau "Mode graphe actif" dans le panneau IA === */
+.relinkia-graph-mode-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 8px 4px;
+  padding: 3px 4px 3px 10px;
+  background: color-mix(in srgb, var(--interactive-accent) 12%, var(--background-primary));
+  color: var(--text-normal);
+  border: 1px solid
+    color-mix(in srgb, var(--interactive-accent) 35%, var(--background-modifier-border));
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+  width: fit-content;
+  max-width: calc(100% - 16px);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.relinkia-graph-mode-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--interactive-accent);
+  flex-shrink: 0;
+}
+
+.relinkia-graph-mode-label {
+  white-space: nowrap;
+  letter-spacing: 0.01em;
+}
+
+.relinkia-graph-mode-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  margin-left: 2px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  border-radius: 50%;
+  font-size: 14px;
+  line-height: 1;
+  transition:
+    background 0.12s ease,
+    color 0.12s ease;
+}
+
+.relinkia-graph-mode-close:hover {
+  background: color-mix(in srgb, var(--interactive-accent) 25%, transparent);
+  color: var(--text-normal);
+}
+
+.relinkia-graph-mode-close:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 1px;
+}
+
+/* === Bandeau "Ouvert depuis" — affiché sur le canvas du graphe lors d'une
+   ouverture contextualisée (bouton "Voir dans le graphe" du panneau IA). === */
+.relinkia-entry-context-banner {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 15;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 6px 5px 12px;
+  background: color-mix(in srgb, var(--interactive-accent) 14%, var(--background-primary));
+  color: var(--text-normal);
+  border: 1px solid
+    color-mix(in srgb, var(--interactive-accent) 45%, var(--background-modifier-border));
+  border-radius: 999px;
+  font-size: 12px;
+  max-width: calc(100% - 40px);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--interactive-accent) 15%, transparent),
+    0 4px 12px rgba(0, 0, 0, 0.12);
+  animation: relinkia-entry-banner-appear 0.22s ease-out;
+}
+
+.relinkia-entry-context-banner--warning {
+  background: color-mix(in srgb, #f59e0b 14%, var(--background-primary));
+  border-color: color-mix(in srgb, #f59e0b 55%, var(--background-modifier-border));
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, #f59e0b 15%, transparent),
+    0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.relinkia-entry-context-banner-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--interactive-accent);
+  flex-shrink: 0;
+}
+
+.relinkia-entry-context-banner--warning .relinkia-entry-context-banner-label {
+  color: #f59e0b;
+}
+
+.relinkia-entry-context-banner-title {
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.relinkia-entry-context-banner-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  border-radius: 50%;
+  font-size: 15px;
+  line-height: 1;
+  flex-shrink: 0;
+  transition:
+    background 0.12s ease,
+    color 0.12s ease;
+}
+
+.relinkia-entry-context-banner-close:hover {
+  background: color-mix(in srgb, var(--interactive-accent) 25%, transparent);
+  color: var(--text-normal);
+}
+
+.relinkia-entry-context-banner--warning .relinkia-entry-context-banner-close:hover {
+  background: color-mix(in srgb, #f59e0b 25%, transparent);
+}
+
+@keyframes relinkia-entry-banner-appear {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -8px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+/* Indicateur "Analyse des concepts en cours" dans le panneau IA.
+   Non bloquant : le chat reste utilisable. Affiché juste au-dessus de la zone d'input. */
+.relinkia-analysis-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 8px 2px;
+  padding: 3px 10px;
+  background: color-mix(in srgb, var(--interactive-accent) 10%, var(--background-primary));
+  color: var(--text-muted);
+  border: 1px solid
+    color-mix(in srgb, var(--interactive-accent) 25%, var(--background-modifier-border));
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 1.3;
+  width: fit-content;
+  max-width: calc(100% - 16px);
+  animation: relinkia-analysis-indicator-pulse 1.8s ease-in-out infinite;
+}
+
+.relinkia-analysis-indicator-spinner {
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid color-mix(in srgb, var(--interactive-accent) 25%, transparent);
+  border-top-color: var(--interactive-accent);
+  border-radius: 50%;
+  animation: relinkia-analysis-spinner-rotate 0.8s linear infinite;
+  flex-shrink: 0;
+}
+
+.relinkia-analysis-indicator-label {
+  white-space: nowrap;
+  font-style: italic;
+}
+
+@keyframes relinkia-analysis-indicator-pulse {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* Banner "Analyse des concepts en cours" — affiché en M1 entre text_done et stop */
+.relinkia-analysis-banner {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  z-index: 15;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: color-mix(in srgb, var(--background-primary) 92%, transparent);
+  backdrop-filter: blur(8px) saturate(140%);
+  -webkit-backdrop-filter: blur(8px) saturate(140%);
+  border: 1px solid
+    color-mix(in srgb, var(--interactive-accent) 40%, var(--background-modifier-border));
+  border-radius: var(--radius-m);
+  font-size: 12px;
+  color: var(--text-normal);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--interactive-accent) 12%, transparent),
+    0 4px 12px rgba(0, 0, 0, 0.12);
+  animation: relinkia-analysis-banner-pulse 1.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.relinkia-analysis-banner-text {
+  font-weight: 500;
+}
+
+.relinkia-analysis-spinner {
+  width: 12px;
+  height: 12px;
+  border: 2px solid color-mix(in srgb, var(--interactive-accent) 25%, transparent);
+  border-top-color: var(--interactive-accent);
+  border-radius: 50%;
+  animation: relinkia-analysis-spinner-rotate 0.8s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes relinkia-analysis-spinner-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes relinkia-analysis-banner-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 2px color-mix(in srgb, var(--interactive-accent) 12%, transparent),
+      0 4px 12px rgba(0, 0, 0, 0.12);
+  }
+  50% {
+    box-shadow:
+      0 0 0 4px color-mix(in srgb, var(--interactive-accent) 20%, transparent),
+      0 4px 14px rgba(0, 0, 0, 0.14);
+  }
+}
+
+/* Bouton ⚙ positionné en haut à droite du canvas */
+.relinkia-settings-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 10;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  background: var(--background-secondary);
+  color: var(--text-muted);
+  font-size: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.relinkia-settings-btn:hover {
+  color: var(--text-normal);
+  background: var(--background-modifier-hover);
+}
+
+/* Panneau flottant : ancré en haut à droite du canvas */
+.relinkia-config-panel {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 20;
+  min-width: 240px;
+  max-width: 300px;
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* En-tête du panneau */
+.relinkia-config-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--background-modifier-border);
+  flex-shrink: 0;
+}
+
+.relinkia-config-panel-title {
+  font-size: var(--font-ui-small);
+  font-weight: var(--font-semibold);
+  color: var(--text-normal);
+}
+
+.relinkia-config-panel-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.relinkia-config-panel-btn {
+  padding: 2px 6px;
+  border: none;
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  cursor: pointer;
+  transition:
+    color 0.1s ease,
+    background-color 0.1s ease;
+}
+
+.relinkia-config-panel-btn:hover {
+  color: var(--text-normal);
+  background: var(--background-modifier-hover);
+}
+
+/* Section accordion */
+.relinkia-config-section {
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.relinkia-config-section:last-child {
+  border-bottom: none;
+}
+
+.relinkia-config-section-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.1s ease;
+}
+
+.relinkia-config-section-header:hover {
+  background: var(--background-modifier-hover);
+}
+
+.relinkia-config-section-chevron {
+  font-size: 12px;
+  color: var(--text-muted);
+  width: 12px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.relinkia-config-section-label {
+  font-size: var(--font-ui-small);
+  font-weight: var(--font-medium);
+  color: var(--text-normal);
+}
+
+/* Corps de section accordion */
+.relinkia-config-section-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 12px 10px;
+}
+
+.relinkia-config-section-body--column {
+  flex-direction: column;
+}
+
+/* Ligne de checkboxes */
+.relinkia-config-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+/* Toggle (label + checkbox) */
+.relinkia-config-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.relinkia-config-toggle:hover {
+  color: var(--text-normal);
+}
+
+.relinkia-config-checkbox {
+  margin: 0;
+  accent-color: var(--interactive-accent);
+}
+
+/* Label générique */
+.relinkia-config-label {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* Ligne slider */
+.relinkia-config-slider-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.relinkia-config-slider {
+  flex: 1;
+  min-width: 60px;
+  accent-color: var(--interactive-accent);
+}
+
+.relinkia-config-slider-value {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  min-width: 36px;
+  text-align: right;
+}
+
+/* Champ de recherche */
+.relinkia-config-search {
+  width: 100%;
+}
+
+.relinkia-config-search-input {
+  width: 100%;
+  padding: 3px 8px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  background: var(--background-primary);
+  color: var(--text-normal);
+  font-size: var(--font-ui-smaller);
+  box-sizing: border-box;
+}
+
+.relinkia-config-search-input::placeholder {
+  color: var(--text-faint);
+}
+
+.relinkia-config-search-input:focus {
+  outline: none;
+  border-color: var(--interactive-accent);
+}
+
+/* Input number (profondeur) */
+.relinkia-config-number-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.relinkia-config-number-input {
+  width: 56px;
+  padding: 2px 6px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  background: var(--background-primary);
+  color: var(--text-normal);
+  font-size: var(--font-ui-smaller);
+}
+
+/* === Workbench Mode Overlay (IMP-017) === */
+
+.relinkia-workbench-overlay {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+  font-family: var(--font-interface);
+}
+
+.relinkia-overlay-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  pointer-events: all;
+  background: var(--background-primary);
+  background: color-mix(in srgb, var(--background-primary) 92%, transparent);
+  backdrop-filter: blur(8px) saturate(140%);
+  -webkit-backdrop-filter: blur(8px) saturate(140%);
+  border-radius: var(--radius-m);
+  padding: 8px 10px;
+  border: 1px solid var(--background-modifier-border);
+  box-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.04),
+    0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.relinkia-overlay-block-label {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-faint);
+  padding: 0 2px;
+}
+
+.relinkia-overlay-chip-group {
+  display: flex;
+  gap: 4px;
+  pointer-events: all;
+  /* Fond plus contrasté pour que les chips transparents (inactifs) paraissent "enfoncés"
+     et que l'actif ressorte comme une pastille qui flotte au-dessus. */
+  background: var(--background-secondary-alt, var(--background-secondary));
+  background: color-mix(in srgb, var(--background-secondary) 60%, var(--background-primary));
+  border-radius: var(--radius-s);
+  padding: 3px;
+  border: 1px solid var(--background-modifier-border);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.relinkia-overlay-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: none;
+  background: transparent;
+  /* Inactif : plus pâle + légèrement transparent pour créer une vraie hiérarchie */
+  color: var(--text-faint);
+  opacity: 0.85;
+  font-size: var(--font-ui-smaller);
+  font-weight: 500;
+  cursor: pointer;
+  border-radius: calc(var(--radius-s) - 1px);
+  white-space: nowrap;
+  min-height: 28px;
+  position: relative;
+  transition:
+    background 0.18s ease,
+    color 0.18s ease,
+    opacity 0.18s ease,
+    transform 0.12s ease,
+    box-shadow 0.18s ease,
+    font-weight 0.18s ease;
+}
+
+.relinkia-overlay-chip--simple {
+  padding: 5px 14px;
+}
+
+.relinkia-overlay-chip:hover:not(.relinkia-overlay-chip--active):not(
+    .relinkia-overlay-chip--disabled
+  ) {
+  color: var(--text-normal);
+  background: var(--background-modifier-hover);
+  opacity: 1;
+}
+
+/* ─── État actif : fortement différencié (couleur + graisse + relief + ring) ─── */
+.relinkia-overlay-chip--active {
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+  opacity: 1;
+  /* Léger soulèvement pour marquer "je suis au-dessus des autres" */
+  transform: translateY(-1px);
+  /* Ring coloré (visible sur tout thème) + ombre de profondeur */
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--interactive-accent) 25%, transparent),
+    0 2px 6px color-mix(in srgb, var(--interactive-accent) 30%, transparent),
+    0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.relinkia-overlay-chip--active:hover {
+  background: var(--interactive-accent-hover);
+  color: var(--text-on-accent);
+}
+
+/* Pour les chips simples (Notes/Concepts) — qui n'ont pas de sous-éléments label/name,
+   c'est le bouton lui-même qui doit gagner en graisse à l'état actif. */
+.relinkia-overlay-chip--simple.relinkia-overlay-chip--active {
+  font-weight: 700;
+}
+
+.relinkia-overlay-chip--disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.relinkia-overlay-description {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-style: italic;
+  padding: 0 2px;
+  line-height: 1.3;
+  min-height: 14px;
+}
+
+/* ================================================================== */
+/* Découvertes — Vue indépendante (EPIC-059)                           */
+/* ================================================================== */
+
+.workspace-leaf-content[data-type='relinkia-decouvertes'] .view-content {
+  padding: 0;
+  overflow-y: auto;
+}
+
+/* --- États génériques --- */
+.relinkia-decouvertes-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: var(--size-4-4);
+}
+.relinkia-placeholder,
+.relinkia-loading,
+.relinkia-empty {
+  text-align: center;
+  color: var(--text-faint);
+  font-size: var(--font-ui-small);
+  padding: var(--size-4-4);
+  margin: 0;
+}
+.relinkia-error {
+  text-align: center;
+  color: var(--color-red);
+  font-size: var(--font-ui-small);
+  padding: var(--size-4-4);
+  margin: 0;
+}
+
+/* --- Bannière onboarding --- */
+.relinkia-onboarding-banner {
+  margin: var(--size-4-3) var(--size-4-4) 0;
+  padding: var(--size-4-3);
+  background: var(--background-secondary);
+  border: 1px solid var(--interactive-accent);
+  border-radius: var(--radius-m);
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-2);
+}
+.relinkia-onboarding-banner-title {
+  margin: 0;
+  font-size: var(--font-ui-small);
+  font-weight: var(--font-semibold);
+  color: var(--text-normal);
+}
+.relinkia-onboarding-banner-text {
+  margin: 0;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+.relinkia-onboarding-banner-close {
+  align-self: flex-start;
+  padding: var(--size-2-2) var(--size-4-3);
+  border: none;
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+  font-size: var(--font-ui-smaller);
+  font-weight: var(--font-medium);
+  border-radius: var(--radius-s);
+  cursor: pointer;
+  box-shadow: none !important;
+  transition: background 0.15s ease;
+}
+.relinkia-onboarding-banner-close:hover {
+  background: var(--interactive-accent-hover);
+}
+
+/* --- Conteneur principal --- */
+.relinkia-decouvertes-main {
+  padding: var(--size-4-3) var(--size-4-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-3);
+}
+.relinkia-decouvertes-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-3);
+}
+
+/* --- Cards découvertes --- */
+.relinkia-discovery-card {
+  background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+  padding: var(--size-4-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-2);
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.relinkia-discovery-card:hover {
+  background: var(--background-modifier-hover);
+  border-color: var(--background-modifier-border-hover);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+.relinkia-discovery-card--archived {
+  opacity: 0.65;
+}
+.relinkia-discovery-card--archived:hover {
+  opacity: 1;
+}
+
+/* --- Badges --- */
+.relinkia-discovery-badge-archived {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px var(--size-2-3);
+  font-size: var(--font-ui-smaller);
+  font-weight: var(--font-medium);
+  border-radius: var(--radius-s);
+  white-space: nowrap;
+}
+.relinkia-discovery-badge--treated {
+  background: var(--background-secondary);
+  color: var(--color-green);
+  border: 1px solid var(--color-green);
+}
+.relinkia-discovery-badge--dismissed {
+  background: var(--background-secondary);
+  color: var(--text-faint);
+  border: 1px solid var(--background-modifier-border);
+}
+
+/* --- Boutons actions --- */
+.relinkia-discovery-actions {
+  display: flex;
+  gap: var(--size-4-2);
+  margin-top: var(--size-2-2);
+}
+.relinkia-discovery-action-btn {
+  flex: 1;
+  padding: var(--size-2-2) var(--size-4-2);
+  font-size: var(--font-ui-smaller);
+  font-weight: var(--font-medium);
+  border-radius: var(--radius-s);
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    opacity 0.15s ease;
+}
+.relinkia-discovery-action-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* --- Score dots pertinence (IMP-021) --- */
+.relinkia-discovery-score {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  padding: var(--size-2-1) 0;
+}
+.relinkia-discovery-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--background-modifier-border);
+  flex-shrink: 0;
+  transition: background 0.15s ease;
+}
+.relinkia-discovery-dot--filled {
+  background: var(--interactive-accent);
+}
+
+/* --- Hiérarchie boutons d'action (IMP-021) --- */
+.relinkia-discovery-cta-btn {
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+  border: 1px solid var(--interactive-accent);
+  font-weight: var(--font-semibold);
+  box-shadow: none !important;
+  flex: 2;
+}
+.relinkia-discovery-cta-btn:hover:not(:disabled) {
+  background: var(--interactive-accent-hover);
+  border-color: var(--interactive-accent-hover);
+}
+.relinkia-discovery-reject-btn {
+  background: transparent;
+  color: var(--text-muted);
+  border: 1px solid var(--background-modifier-border);
+  box-shadow: none !important;
+  flex: 1;
+}
+.relinkia-discovery-reject-btn:hover:not(:disabled) {
+  background: var(--background-modifier-hover);
+  border-color: var(--background-modifier-border-hover);
+  color: var(--text-normal);
+}
+
+/* --- Indicateur couleur type de découverte (IMP-022) --- */
+.relinkia-discovery-card {
+  border-left: 3px solid var(--rlk-card-type-color, var(--background-modifier-border));
+}
+.relinkia-discovery-card-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-s);
+  background: color-mix(in srgb, var(--rlk-card-type-color, var(--color-blue)) 12%, transparent);
+  color: var(--rlk-card-type-color, var(--color-blue));
+  flex-shrink: 0;
+  align-self: flex-start;
+}
+
+/* --- Toast erreur --- */
+.relinkia-discovery-toast-error {
+  position: fixed;
+  bottom: var(--size-4-4);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: var(--size-4-2) var(--size-4-3);
+  background: var(--color-red);
+  color: var(--text-on-accent);
+  font-size: var(--font-ui-smaller);
+  border-radius: var(--radius-m);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  z-index: 1000;
+  white-space: nowrap;
+  margin: 0;
+}
+
+/* --- Section Archive --- */
+.relinkia-archive-section {
+  border-top: 1px solid var(--background-modifier-border);
+  padding-top: var(--size-4-3);
+  padding-bottom: var(--size-4-4);
+  margin: 0 var(--size-4-4);
+}
+.relinkia-archive-toggle {
+  width: 100%;
+  background: transparent;
+  border: none;
+  color: var(--text-faint);
+  font-size: var(--font-ui-smaller);
+  cursor: pointer;
+  padding: var(--size-2-2) 0;
+  text-align: center;
+  box-shadow: none !important;
+  transition: color 0.15s ease;
+}
+.relinkia-archive-toggle:hover {
+  color: var(--text-muted);
+  background: transparent;
+}
+.relinkia-archive-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-2);
+  margin-top: var(--size-4-2);
+}
+
+/* IMP-118 — liens sortants ajoutés hors du markdown (panneau Réseau) */
+.relinkia-reseau-badge-out-of-note {
+  margin-left: 6px;
+  padding: 0 4px;
+  border: 1px dashed var(--background-modifier-border);
+  border-radius: 4px;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+
+.relinkia-reseau-link-actions {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: 6px;
+}
+
+/* IMP-118 passe 2 — état vérifié d'une inscription (« en attente » tant que l'API dit « Hors note ») */
+.relinkia-inscribe-status {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+/* --- Styles moved out of JS (EPIC-OBS-006 TS-001, Obsidian review rule
+   `no-static-styles-assignment`). Same values as the former inline styles: the
+   rendering is unchanged. Normalisation to theme tokens is TS-004's job. --- */
+
+/* Legacy canvas graph engine */
+.relinkia-graph-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Graph popovers: anchored next to the hovered element, coordinates computed in JS */
+.relinkia-graph-popover {
+  position: absolute;
+  left: var(--rlk-popover-left, 0);
+  top: var(--rlk-popover-top, 0);
+  z-index: 20;
+}
+
+/* Full-width progress bars (import modal, indexing progress in settings) */
+.relinkia-progress-full {
+  width: 100%;
+}
+
+/* Import end modal: background AI processing notice */
+.relinkia-import-ai-notice {
+  margin: 10px 0;
+  padding: 8px 10px;
+  background: var(--background-secondary);
+  border-radius: 4px;
+  font-size: 0.85em;
+  color: var(--text-muted);
+}
+
+/* Discoveries: card fade-out before removal */
+.relinkia-card-fade-out {
+  transition: opacity 200ms;
+  opacity: 0;
+}
+
+/* =========================================================================
+ * === BUG-787 — Panel tabs: hiding, tab badge, base readability ===
+ * Minimal fix for the Réseau / Stimuler / Évolution / Scope tabs and the
+ * language selector. Theme variables only (no hard-coded colour, no px).
+ * The full native style pass belongs to EPIC-OBS-006 TS-004.
+ * ========================================================================= */
+
+/* State utility. Justified `!important` (EPIC-OBS-006 TS-004 criterion: `!important`
+   only with a commented justification): a state class must win over the `display`
+   of any component it is set on (Obsidian's `button { display: inline-flex }`, flex
+   cards, result blocks…), whatever the rule order. Side effect, intended: the
+   Évolution versions accordion (`relinkia-version-content`) is now collapsed by default. */
+.relinkia-hidden {
+  display: none !important; /* justified: a state class must win over the display of any component it is set on */
+}
+
+/* --- Tab bar: label + counter pill (discreet, like Obsidian's native file-explorer
+   counters: muted text on a subtle hover-tint background, no accent fill) --- */
+.relinkia-tab-label {
+  white-space: nowrap;
+}
+
+.relinkia-tab-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--size-4-4);
+  height: var(--size-4-4);
+  margin-inline-start: var(--size-2-2);
+  padding: 0 var(--size-2-2);
+  border-radius: var(--radius-s);
+  background-color: var(--background-modifier-hover);
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  line-height: 1;
+}
+
+/* --- Tab roots: stacked sections --- */
+.relinkia-reseau-view,
+.relinkia-stimuler,
+.relinkia-evolution,
+.relinkia-scope-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-3);
+  font-size: var(--font-ui-small);
+  color: var(--text-normal);
+}
+
+/* Sections separated by a hairline */
+.relinkia-reseau-section,
+.relinkia-stimuler-section,
+.relinkia-evolution-section,
+.relinkia-evolution-freshness,
+.relinkia-scope-section,
+.relinkia-scope-header,
+.relinkia-note-status {
+  padding-bottom: var(--size-4-3);
+  border-bottom: var(--border-width) solid var(--background-modifier-border);
+}
+
+/* Section titles distinct from their content */
+.relinkia-reseau-summary,
+.relinkia-stimuler-section > summary,
+.relinkia-evolution-section > summary,
+.relinkia-scope-section-title {
+  padding: var(--size-2-2) 0;
+  color: var(--text-normal);
+  font-size: var(--font-ui-small);
+  font-weight: var(--font-semibold);
+  cursor: var(--cursor);
+}
+
+.relinkia-reseau-icon {
+  margin-inline-end: var(--size-2-1);
+}
+
+.relinkia-reseau-label {
+  color: var(--text-normal);
+}
+
+.relinkia-reseau-count {
+  color: var(--text-muted);
+  font-weight: var(--font-normal);
+}
+
+/* Section bodies */
+.relinkia-reseau-content,
+.relinkia-stimuler-section-body,
+.relinkia-evolution-section-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-2);
+  padding-top: var(--size-2-2);
+  padding-inline-start: var(--size-4-2);
+}
+
+/* Plain lists */
+.relinkia-reseau-list,
+.relinkia-versions-list,
+.relinkia-insights-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-2-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.relinkia-reseau-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--size-2-2);
+}
+
+.relinkia-reseau-link {
+  color: var(--text-accent);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  cursor: var(--cursor);
+}
+
+.relinkia-reseau-link:hover {
+  text-decoration: underline;
+}
+
+/* --- Réseau: concept and connection cards --- */
+.relinkia-reseau-actions-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-2);
+}
+
+/* Declared after `.relinkia-concept-card` (same specificity): resets its legacy
+   right padding, which was reserved for absolutely-positioned actions. */
+.relinkia-reseau-action-card,
+.relinkia-connection-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-2-3);
+  padding: var(--size-4-2) var(--size-4-3);
+  border: var(--border-width) solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  background-color: var(--background-secondary);
+}
+
+.relinkia-reseau-card-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--size-4-2);
+}
+
+.relinkia-reseau-card-title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: var(--font-medium);
+}
+
+.relinkia-reseau-confidence {
+  flex-shrink: 0;
+  padding: 0 var(--size-2-2);
+  border-radius: var(--radius-s);
+  background-color: var(--background-modifier-hover);
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  font-variant-numeric: tabular-nums;
+}
+
+.relinkia-reseau-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-2-3);
+}
+
+.relinkia-reseau-btn {
+  height: auto;
+  padding: var(--size-2-1) var(--size-4-2);
+  font-size: var(--font-ui-smaller);
+}
+
+/* Two classes: must outrank Obsidian's `button:not(.clickable-icon)` background. */
+.relinkia-reseau-card-actions .relinkia-validate-btn {
+  background-color: var(--interactive-accent);
+  color: var(--text-on-accent);
+}
+
+.relinkia-reseau-card-actions .relinkia-validate-btn:hover {
+  background-color: var(--interactive-accent-hover);
+}
+
+.relinkia-reject-btn,
+.relinkia-dismiss-btn {
+  color: var(--text-muted);
+}
+
+/* --- Stimuler --- */
+.relinkia-stimulate-btn {
+  align-self: flex-start;
+}
+
+.relinkia-stimulate-result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-2);
+}
+
+.relinkia-stimuler-discovery {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-2-3);
+  padding: var(--size-4-2) var(--size-4-3);
+  border: var(--border-width) solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  background-color: var(--background-secondary);
+}
+
+/* --- Évolution --- */
+.relinkia-freshness-badge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--size-2-2);
+}
+
+.relinkia-freshness-label {
+  color: var(--text-muted);
+}
+
+.relinkia-freshness-value {
+  color: var(--text-normal);
+  font-weight: var(--font-medium);
+}
+
+.relinkia-show-more-btn {
+  align-self: flex-start;
+  font-size: var(--font-ui-smaller);
+}
+
+/* --- Scope --- */
+.relinkia-scope-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-2-2);
+}
+
+.relinkia-scope-title {
+  margin: 0;
+  font-size: var(--font-ui-medium);
+  font-weight: var(--font-semibold);
+}
+
+.relinkia-scope-counters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--size-2-3);
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+
+/* "212 notes · 0 décisions" */
+.relinkia-scope-counter + .relinkia-scope-counter::before {
+  content: '·';
+  margin-inline-end: var(--size-2-3);
+  color: var(--text-faint);
+}
+
+.relinkia-note-status-title {
+  margin: 0 0 var(--size-2-2);
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  font-weight: var(--font-semibold);
+}
+
+/* --- Conversation: output language selector --- */
+.relinkia-language-switch {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: flex-end;
+  gap: var(--size-2-1);
+  padding: var(--size-2-2) var(--size-4-3);
+}
+
+/* Two classes: must outrank Obsidian's `button:not(.clickable-icon)`. */
+.relinkia-language-switch .relinkia-language-btn {
+  height: auto;
+  padding: var(--size-2-1) var(--size-2-3);
+  background-color: transparent;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+
+.relinkia-language-switch .relinkia-language-btn.is-active {
+  background-color: var(--interactive-accent);
+  color: var(--text-on-accent);
+}
+
+/* =========================================================================
+ * === TS-004 lot 1 — surfaces decided by the PO (2026-10-14/15) ===
+ * New rules: native variables only (css-coverage `newRulesNotNative` = 0).
+ * Moved to their surface sections by the reorganisation (TS-009).
+ * ========================================================================= */
+
+/* --- Évolution: version history line (number · date · words … View Restore) --- */
+.relinkia-version-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-2-2);
+  padding-block: var(--size-2-3);
+}
+
+.relinkia-version-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--size-4-2);
+  row-gap: var(--size-2-2);
+}
+
+.relinkia-version-number {
+  font-weight: var(--font-semibold);
+  color: var(--text-normal);
+}
+
+.relinkia-version-date,
+.relinkia-version-words {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+
+/* The first action of the line takes the free space: actions sit at the end. */
+.relinkia-version-header > button:first-of-type {
+  margin-inline-start: auto;
+}
+
+.relinkia-version-expand-btn,
+.relinkia-version-restore-btn {
+  font-size: var(--font-ui-smaller);
+}
+
+.relinkia-version-content {
+  padding: var(--size-4-2);
+  border-radius: var(--radius-s);
+  background-color: var(--background-secondary);
+}
+
+.relinkia-version-preview {
+  margin: 0;
+  white-space: pre-wrap;
+  font-size: var(--font-ui-smaller);
+}
+
+/* --- Découvertes: header, filters, sort and summary ---
+   Grid: full-width rows, except the sort button (column 1) and the summary
+   (column 2), placed on the same row by dense packing (no DOM change). */
+.workspace-leaf-content[data-type='relinkia-decouvertes'] .view-content {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-auto-flow: row dense;
+  align-content: start;
+  column-gap: var(--size-4-2);
+}
+
+.workspace-leaf-content[data-type='relinkia-decouvertes'] .view-content > * {
+  grid-column: 1 / -1;
+  /* Grid items default to min-width: auto: a long unbreakable title would widen the column. */
+  min-width: 0;
+}
+
+.relinkia-decouvertes-header {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-2);
+  padding: var(--size-4-3) var(--size-4-4) var(--size-4-2);
+}
+
+.relinkia-decouvertes-header-left {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-2);
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.relinkia-decouvertes-header-icon {
+  display: flex;
+  align-items: center;
+  color: var(--icon-color);
+}
+
+.relinkia-decouvertes-header-title {
+  margin: 0;
+  font-size: var(--font-ui-large);
+  font-weight: var(--font-semibold);
+  line-height: var(--line-height-tight);
+}
+
+.relinkia-decouvertes-scan-btn {
+  flex: 0 0 auto;
+}
+
+.relinkia-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-2-3);
+  padding-inline-start: var(--size-4-4);
+  padding-inline-end: var(--size-4-4);
+  margin-block-end: var(--size-4-2);
+}
+
+.relinkia-filter-chip {
+  font-size: var(--font-ui-smaller);
+  border-radius: var(--radius-s);
+}
+
+/* Two classes: must outrank Obsidian's `button:not(.clickable-icon)` background. */
+.relinkia-filter-bar .relinkia-filter-chip {
+  background-color: var(--rlk-chip-background);
+  color: var(--text-muted);
+}
+
+.relinkia-filter-bar .relinkia-filter-chip--active {
+  background-color: var(--rlk-chip-active-background);
+  color: var(--rlk-chip-active-color);
+}
+
+.workspace-leaf-content[data-type='relinkia-decouvertes'] .view-content > .relinkia-sort-btn {
+  grid-column: 1;
+  justify-self: start;
+  margin-inline-start: var(--size-4-4);
+  margin-block: var(--size-4-2);
+  font-size: var(--font-ui-smaller);
+}
+
+.workspace-leaf-content[data-type='relinkia-decouvertes']
+  .view-content
+  > .relinkia-discoveries-summary {
+  grid-column: 2;
+  align-self: center;
+  justify-self: end;
+  margin-inline-end: var(--size-4-4);
+  font-size: var(--font-ui-smaller);
+  color: var(--text-faint);
+}
+
+/* --- Tensions: amber, overridable through --rlk-tension-color --- */
+.relinkia-tensions-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-2-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.relinkia-tension-item {
+  padding-block: var(--size-2-3);
+  padding-inline: var(--size-4-2);
+  border-inline-start-width: var(--size-2-1);
+  border-inline-start-style: solid;
+  border-inline-start-color: var(--rlk-tension-color);
+  border-radius: var(--radius-s);
+  background-color: var(--rlk-tension-background);
+}
+
+/* --- Graph: concept sources popover (had no background: TECH-812 finding) --- */
+.relinkia-concept-sources-popover {
+  min-width: calc(var(--size-4-12) * 4);
+  max-width: calc(var(--size-4-12) * 7);
+  padding: var(--size-4-2);
+  border: var(--border-width) solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+  background-color: var(--rlk-popover-background);
+  box-shadow: var(--shadow-s);
+}
+
+.relinkia-concept-sources-popover-header {
+  margin-block-end: var(--size-2-3);
+}
+
+.relinkia-concept-sources-popover-title {
+  margin: 0;
+  font-size: var(--font-ui-small);
+  font-weight: var(--font-semibold);
+}
+
+.relinkia-concept-sources-popover-notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-2-1);
+}
+
+.relinkia-concept-sources-popover-note-link {
+  justify-content: flex-start;
+  text-align: start;
+  font-size: var(--font-ui-small);
+  cursor: var(--cursor-link);
+}
+
+.relinkia-concept-sources-popover-note-link--disabled {
+  color: var(--text-faint);
+  cursor: var(--cursor);
+}
+
+.relinkia-concept-sources-popover-empty {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: var(--font-ui-small);
+}
+
+/* --- Reduced motion: every plugin animation and transition is switched off --- */
+@media (prefers-reduced-motion: reduce) {
+  [class*='relinkia-'],
+  [class*='relinkia-']::before,
+  [class*='relinkia-']::after {
+    animation: none !important; /* justified: the user's motion preference must win over any plugin rule, whatever its specificity */
+    transition: none !important; /* justified: same reason as above */
+  }
+}
+
+/* =========================================================================
+ * === TS-004 T7 — rules for emitted classes without a rule ===
+ * Every class the plugin sets on the DOM now has a rule (css-coverage
+ * `emittedWithoutRule` = 0). Native variables only (`newRulesNotNative` = 0),
+ * logical properties, no `!important`, no `z-index`. Sober on purpose (RM1:
+ * Obsidian wins). Moved to their surface sections by the reorganisation (TS-009).
+ * ========================================================================= */
+
+/* --- Découvertes: active section (reference look of the states for US-002) --- */
+.relinkia-active-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-2);
+}
+
+/* Two classes: must outrank Obsidian's `button:not(.clickable-icon)` background. */
+.relinkia-active-section .relinkia-active-toggle {
+  justify-content: flex-start;
+  padding-inline: 0;
+  background-color: transparent;
+  box-shadow: none;
+  color: var(--rlk-section-heading-color);
+  font-size: var(--font-ui-small);
+  font-weight: var(--font-semibold);
+}
+
+.relinkia-active-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-3);
+}
+
+/* --- Découvertes: card body (title, source note, meta) --- */
+.relinkia-discovery-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-2-1);
+  min-width: 0;
+}
+
+.relinkia-discovery-card-title {
+  margin: 0;
+  color: var(--text-normal);
+  font-size: var(--font-ui-small);
+  font-weight: var(--font-medium);
+  overflow-wrap: anywhere;
+}
+
+.relinkia-discovery-card-source {
+  margin: 0;
+  color: var(--text-accent);
+  font-size: var(--font-ui-smaller);
+  overflow-wrap: anywhere;
+  cursor: var(--cursor-link);
+}
+
+.relinkia-discovery-card-source:hover {
+  text-decoration: underline;
+}
+
+.relinkia-discovery-card-meta {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+
+/* --- Découvertes: empty and error states --- */
+.relinkia-empty-state,
+.relinkia-error-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--size-4-2);
+  padding: var(--size-4-8) var(--size-4-4);
+  text-align: center;
+}
+
+.relinkia-empty-state-icon,
+.relinkia-error-state-icon {
+  display: flex;
+  color: var(--text-faint);
+}
+
+.relinkia-error-state-icon {
+  color: var(--text-error);
+}
+
+.relinkia-empty-state-title {
+  margin: 0;
+  color: var(--text-normal);
+  font-size: var(--font-ui-medium);
+  font-weight: var(--font-semibold);
+}
+
+.relinkia-empty-state-subtitle,
+.relinkia-error-state-hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}
+
+.relinkia-error-state-message {
+  margin: 0;
+  color: var(--text-normal);
+  font-size: var(--font-ui-small);
+}
+
+.relinkia-empty-state-scan-btn,
+.relinkia-error-state-retry-btn {
+  margin-block-start: var(--size-2-2);
+}
+
+.relinkia-empty--filtered {
+  color: var(--text-muted);
+}
+
+/* --- Découvertes: loading skeleton (animation switched off by the reduced-motion guard) --- */
+.relinkia-skeleton-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-2-3);
+  margin: var(--size-4-3) var(--size-4-4);
+  padding: var(--size-4-3);
+  border: var(--border-width) solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+}
+
+.relinkia-skeleton-line {
+  height: var(--size-4-2);
+  border-radius: var(--radius-s);
+  background-color: var(--background-modifier-hover);
+  animation: relinkia-skeleton-pulse 1.2s ease-in-out infinite;
+}
+
+.relinkia-skeleton-line--title {
+  width: 60%;
+  height: var(--size-4-3);
+}
+
+.relinkia-skeleton-line--body {
+  width: 90%;
+}
+
+.relinkia-skeleton-line--footer {
+  width: 40%;
+}
+
+@keyframes relinkia-skeleton-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+/* --- Découvertes: note picker modal --- */
+.relinkia-note-picker-title {
+  margin-block: 0 var(--size-4-2);
+  font-size: var(--font-ui-medium);
+  font-weight: var(--font-semibold);
+}
+
+.relinkia-note-picker-item {
+  display: block;
+  width: 100%;
+  margin-block-end: var(--size-2-2);
+  text-align: start;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --- Graph popovers: same template as the concept sources popover (D8).
+   No z-index: the layer stays the one of `.relinkia-graph-popover` (OBJ-9). --- */
+.relinkia-argument-popover,
+.relinkia-bisociation-popover,
+.relinkia-duplicate-popover,
+.relinkia-inferred-relation-popover {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-2-3);
+  min-width: calc(var(--size-4-12) * 4);
+  max-width: calc(var(--size-4-12) * 7);
+  padding: var(--size-4-2);
+  border: var(--border-width) solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+  background-color: var(--rlk-popover-background);
+  box-shadow: var(--shadow-s);
+  font-size: var(--font-ui-small);
+}
+
+.relinkia-argument-popover-header,
+.relinkia-bisociation-popover-header,
+.relinkia-duplicate-popover-header,
+.relinkia-inferred-relation-popover-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-2-1);
+}
+
+.relinkia-argument-popover-title,
+.relinkia-bisociation-popover-title,
+.relinkia-duplicate-popover-title,
+.relinkia-inferred-relation-popover-title {
+  margin: 0;
+  color: var(--text-normal);
+  font-size: var(--font-ui-small);
+  font-weight: var(--font-semibold);
+  overflow-wrap: anywhere;
+}
+
+.relinkia-argument-popover-ai-section,
+.relinkia-bisociation-popover-ai-section,
+.relinkia-inferred-relation-popover-concepts,
+.relinkia-argument-popover-context {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-2-1);
+}
+
+.relinkia-argument-popover-ai-info,
+.relinkia-bisociation-popover-ai-info,
+.relinkia-duplicate-popover-similarity,
+.relinkia-inferred-relation-popover-concepts-label,
+.relinkia-inferred-relation-popover-type,
+.relinkia-inferred-relation-popover-strength {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  overflow-wrap: anywhere;
+}
+
+.relinkia-argument-popover-quote {
+  margin: 0;
+  padding-inline-start: var(--size-4-2);
+  border-inline-start: var(--size-2-1) solid var(--background-modifier-border);
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  font-style: italic;
+}
+
+.relinkia-argument-popover-roles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-2-1);
+}
+
+.relinkia-argument-popover-role-label {
+  display: flex;
+  align-items: center;
+  gap: var(--size-2-2);
+  cursor: var(--cursor);
+}
+
+.relinkia-argument-popover-radio {
+  margin: 0;
+}
+
+.relinkia-argument-popover-actions,
+.relinkia-bisociation-popover-actions,
+.relinkia-duplicate-popover-actions,
+.relinkia-inferred-relation-popover-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--size-2-3);
+}
+
+/* Two classes: must outrank Obsidian's `button:not(.clickable-icon)` background. */
+.relinkia-argument-popover .relinkia-argument-popover-confirm-btn,
+.relinkia-bisociation-popover .relinkia-bisociation-popover-validate-btn,
+.relinkia-duplicate-popover .relinkia-duplicate-popover-view-btn,
+.relinkia-inferred-relation-popover .relinkia-inferred-relation-popover-validate-btn {
+  align-self: flex-start;
+  background-color: var(--interactive-accent);
+  color: var(--text-on-accent);
+}
+
+.relinkia-bisociation-popover .relinkia-bisociation-popover-reject-btn,
+.relinkia-duplicate-popover .relinkia-duplicate-popover-ignore-btn,
+.relinkia-inferred-relation-popover .relinkia-inferred-relation-popover-ignore-btn {
+  color: var(--text-muted);
+}
+
+.relinkia-argument-popover .relinkia-argument-popover-delete-btn {
+  color: var(--text-error);
+}
+
+/* --- Graph: banners and messages laid over the canvas --- */
+.relinkia-drip-mode-banner {
+  position: absolute;
+  inset-block-end: var(--size-4-4);
+  inset-inline-start: var(--size-4-4);
+  padding: var(--size-2-3) var(--size-4-3);
+  border: var(--border-width) solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  background-color: var(--background-secondary);
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  pointer-events: none;
+}
+
+.relinkia-graph-empty-period {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  pointer-events: none;
+}
+
+/* Same colour as `.relinkia-temp-banner`, which carries its layout. */
+.relinkia-restored-indicator {
+  color: var(--text-normal);
+}
+
+/* Context quote of a link tooltip: wraps, unlike the one-line infos. */
+.relinkia-tooltip-context {
+  margin-block-start: var(--size-2-1);
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  font-style: italic;
+  white-space: normal;
+}
+
+/* Lens row (M1 only): same block layout as the mode row; hidden by `relinkia-hidden`. */
+.relinkia-overlay-block--lens {
+  gap: var(--size-2-2);
+}
+
+/* --- Graph: configuration panel, period block --- */
+.relinkia-config-period {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-2-2);
+}
+
+.relinkia-config-period-row {
+  display: flex;
+  align-items: center;
+  gap: var(--size-2-3);
+}
+
+.relinkia-config-label--secondary {
+  color: var(--text-faint);
+}
+
+.relinkia-config-year-input {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* --- Graph: reading frame modal (native modal, `setting-item`-like rows) --- */
+.relinkia-framework-modal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-3);
+}
+
+.relinkia-framework-modal-title {
+  margin: 0;
+  font-size: var(--font-ui-large);
+  font-weight: var(--font-semibold);
+}
+
+.relinkia-framework-modal-presets,
+.relinkia-framework-modal-custom {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-2-3);
+}
+
+.relinkia-framework-modal-label {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  font-weight: var(--font-semibold);
+}
+
+.relinkia-framework-modal-presets-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-2-3);
+}
+
+.relinkia-framework-modal-preset-btn {
+  font-size: var(--font-ui-smaller);
+}
+
+/* Two classes: must outrank Obsidian's `button:not(.clickable-icon)` background. */
+.relinkia-framework-modal-presets-row .relinkia-framework-modal-preset-btn--active {
+  background-color: var(--interactive-accent);
+  color: var(--text-on-accent);
+}
+
+/* Four poles: top, left/right, bottom. */
+.relinkia-framework-modal-custom-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    'top top'
+    'left right'
+    'bottom bottom';
+  gap: var(--size-2-3);
+}
+
+.relinkia-framework-modal-input {
+  width: 100%;
+  min-width: 0;
+}
+
+.relinkia-framework-modal-input--ytop {
+  grid-area: top;
+}
+
+.relinkia-framework-modal-input--xleft {
+  grid-area: left;
+}
+
+.relinkia-framework-modal-input--xright {
+  grid-area: right;
+}
+
+.relinkia-framework-modal-input--ybottom {
+  grid-area: bottom;
+}
+
+.relinkia-framework-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--size-2-3);
+}
+
+.relinkia-framework-modal-actions .relinkia-framework-modal-reset-btn {
+  color: var(--text-muted);
+}
+
+.relinkia-framework-modal-actions .relinkia-framework-modal-apply-btn {
+  background-color: var(--interactive-accent);
+  color: var(--text-on-accent);
+}
+
+/* --- Scope: canonical documents and decisions (like a native backlinks list) --- */
+.relinkia-scope-docs-list,
+.relinkia-scope-decisions-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-2-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.relinkia-scope-doc-item {
+  min-width: 0;
+}
+
+/* Two classes: must outrank Obsidian's `button:not(.clickable-icon)` look. */
+.relinkia-scope-doc-item .relinkia-scope-doc-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--size-2-1);
+  width: 100%;
+  height: auto;
+  padding: var(--size-2-3) var(--size-4-2);
+  border-radius: var(--rlk-item-radius);
+  background-color: transparent;
+  box-shadow: none;
+  color: var(--nav-item-color);
+  text-align: start;
+  white-space: normal;
+  cursor: var(--cursor);
+}
+
+.relinkia-scope-doc-title-row,
+.relinkia-scope-decision-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--size-2-2);
+  min-width: 0;
+}
+
+.relinkia-scope-doc-title,
+.relinkia-scope-decision-title {
+  color: var(--text-normal);
+  font-weight: var(--font-medium);
+  overflow-wrap: anywhere;
+}
+
+.relinkia-scope-doc-key,
+.relinkia-scope-decision-key {
+  color: var(--text-faint);
+  font-family: var(--font-monospace);
+  font-size: var(--font-ui-smaller);
+  overflow-wrap: anywhere;
+}
+
+.relinkia-scope-decision-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-2-1);
+  padding: var(--size-2-3) var(--size-4-2);
+  border-radius: var(--rlk-item-radius);
+}
+
+.relinkia-scope-doc-fallback {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-2-1);
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+
+.relinkia-superseded {
+  color: var(--text-faint);
+  text-decoration: line-through;
+}
+
+.relinkia-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--size-2-2);
+  border-radius: var(--radius-s);
+  background-color: var(--background-modifier-hover);
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  white-space: nowrap;
+}
+
+.relinkia-badge--superseded {
+  border: var(--border-width) solid var(--background-modifier-border);
+  color: var(--text-faint);
+}
+
+/* --- Scope: status of the current note --- */
+.relinkia-note-status-active {
+  margin: 0;
+  color: var(--text-success);
+}
+
+.relinkia-note-status-superseded {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--size-2-2);
+  color: var(--text-muted);
+}
+
+/* Two classes: a link-looking button (outranks `button:not(.clickable-icon)`). */
+.relinkia-note-status-superseded .relinkia-note-status-link {
+  height: auto;
+  padding: 0;
+  background-color: transparent;
+  box-shadow: none;
+  color: var(--text-accent);
+  cursor: var(--cursor-link);
+}
+
+/* --- Évolution: insights --- */
+.relinkia-insight-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--size-2-2);
+  padding-block: var(--size-2-2);
+}
+
+.relinkia-insight-type {
+  color: var(--text-normal);
+  font-weight: var(--font-medium);
+}
+
+.relinkia-insight-status {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+
+.relinkia-insight-pending .relinkia-insight-status {
+  color: var(--text-accent);
+}
+
+.relinkia-insight-seen {
+  color: var(--text-muted);
+}
+
+.relinkia-insight-mark-seen-btn {
+  margin-inline-start: auto;
+  font-size: var(--font-ui-smaller);
+}
+
+/* Restore failure, inside a version item: compact, aligned with the line. */
+.relinkia-restore-error {
+  padding: var(--size-2-2) 0;
+  font-size: var(--font-ui-smaller);
+  text-align: start;
+}
+
+/* --- Réseau --- */
+.relinkia-connection-card--validating {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.relinkia-connection-card--validated {
+  border-color: var(--color-green);
+  background-color: color-mix(in srgb, var(--color-green) 10%, var(--background-secondary));
+}
+
+.relinkia-drip-badge {
+  display: flex;
+  align-items: center;
+  gap: var(--size-2-1);
+  padding: var(--size-2-3) var(--size-4-2);
+  border-radius: var(--radius-s);
+  background-color: var(--background-secondary);
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+
+/* Two classes: must outrank Obsidian's `button:not(.clickable-icon)` colour. */
+.relinkia-reseau-btn.relinkia-inscribe-btn {
+  color: var(--text-accent);
+}
+
+.relinkia-reseau-btn.relinkia-remove-link-btn {
+  color: var(--text-muted);
+}
+
+/* --- Stimuler --- */
+.relinkia-stimulate-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-2-2);
+  padding: var(--size-4-2) var(--size-4-3);
+  border: var(--border-width) solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  background-color: var(--background-secondary);
+}
+
+.relinkia-stimuler-discovery-pattern {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  font-weight: var(--font-semibold);
+}
+
+.relinkia-stimuler-discovery-narrative {
+  margin: 0;
+  color: var(--text-normal);
+}
+
+.relinkia-stimuler-discovery-btn {
+  align-self: flex-start;
+  font-size: var(--font-ui-smaller);
+}
+
+/* --- Conversation --- */
+/* Cited answer (content of a bubble): may shrink inside the bubble's flex row. */
+.relinkia-chat-cited {
+  min-width: 0;
+}
+
+.relinkia-conversations-dropdown {
+  display: flex;
+  flex-direction: column;
+  border-block-start: var(--border-width) solid var(--background-modifier-border);
+  background-color: var(--background-primary);
+}
+
+/* Button in the "exported" notice: opens the exported note. */
+.relinkia-export-link-btn {
+  margin-inline-start: var(--size-2-2);
+}
+
+/* --- Transitional rules: minimal style, replaced by the stories that rewrite this DOM --- */
+/* transitional: replaced by US-001 (chat toolbar absorbed by the native view header) */
+.relinkia-chat-archive-btn,
+.relinkia-chat-export-btn,
+.relinkia-chat-settings-btn {
+  flex-shrink: 0;
+}
+
+/* transitional: replaced by US-002 (homogeneous loading / empty / error states) */
+.relinkia-status-loading,
+.relinkia-status-not-connected,
+.relinkia-status-not-synced {
+  color: var(--text-muted);
+}
+
+/* transitional: replaced by US-002 */
+.relinkia-status-error {
+  color: var(--text-error);
+}
+
+/* transitional: replaced by US-002 */
+.relinkia-stimuler-placeholder {
+  color: var(--text-muted);
+}

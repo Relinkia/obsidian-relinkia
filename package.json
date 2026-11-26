@@ -1,0 +1,30 @@
+{
+  "name": "obsidian-relinkia",
+  "version": "0.1.1",
+  "description": "Sync your notes with Relinkia to explore their connections, surface new ideas and chat with your knowledge base.",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "build": "node esbuild.config.mjs production",
+    "dev": "node esbuild.config.mjs",
+    "lint": "eslint . --pass-on-unpruned-suppressions"
+  },
+  "dependencies": {
+    "d3-force": "3.0.0",
+    "d3-quadtree": "3.0.1",
+    "eventsource-parser": "3.0.6",
+    "pixi-viewport": "6.0.3",
+    "pixi.js": "8.17.1"
+  },
+  "devDependencies": {
+    "@types/d3-force": "3.0.10",
+    "@types/d3-quadtree": "3.0.6",
+    "@types/node": "25.2.0",
+    "esbuild": "0.27.3",
+    "eslint": "9.39.2",
+    "eslint-plugin-obsidianmd": "0.4.2",
+    "obsidian": "1.12.2",
+    "typescript": "5.7.3",
+    "typescript-eslint": "8.54.0"
+  }
+}
